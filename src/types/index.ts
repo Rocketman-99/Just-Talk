@@ -38,7 +38,7 @@ export interface ChatRequest {
 export interface TranslateRequest {
   text: string
   fromLanguage: Language
-  toLanguage: 'en'
+  toLanguage: Language
 }
 
 export interface IdeaRequest {

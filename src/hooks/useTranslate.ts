@@ -8,7 +8,7 @@ export function useTranslate() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const translate = useCallback(async (text: string, fromLanguage: Language) => {
+  const translate = useCallback(async (text: string, fromLanguage: Language, toLanguage: Language) => {
     if (!text.trim()) return
     setIsLoading(true)
     setError('')
@@ -18,7 +18,7 @@ export function useTranslate() {
       const res = await fetch('/api/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, fromLanguage, toLanguage: 'en' }),
+        body: JSON.stringify({ text, fromLanguage, toLanguage }),
       })
       const data = await res.json()
       if (data.error) throw new Error(data.error)

@@ -21,6 +21,8 @@ export function ChatScreen() {
   const [translateOpen, setTranslateOpen] = useState(false)
   const [translateText, setTranslateText] = useState('')
   const [translateMode, setTranslateMode] = useState<'ai' | 'user'>('ai')
+  const [translateFrom, setTranslateFrom] = useState<Language>(targetLanguage)
+  const [translateTo, setTranslateTo] = useState<Language>('ko')
   const [isReady, setIsReady] = useState(false)
 
   useEffect(() => {
@@ -38,16 +40,22 @@ export function ChatScreen() {
   const lastAIMessage =
     [...messages].reverse().find((m) => m.role === 'assistant' && m.content)?.content || ''
 
+  // AI 말풍선 🌐: targetLanguage → 한국어
   const handleTranslateAI = (text: string) => {
     setTranslateText(text)
     setTranslateMode('ai')
+    setTranslateFrom(targetLanguage)
+    setTranslateTo('ko')
     setIdeaOpen(false)
     setTranslateOpen(true)
   }
 
+  // 내 입력 🔄: 한국어 → targetLanguage
   const handleTranslateUser = (text: string) => {
     setTranslateText(text)
     setTranslateMode('user')
+    setTranslateFrom('ko')
+    setTranslateTo(targetLanguage)
     setIdeaOpen(false)
     setTranslateOpen(true)
   }
@@ -115,7 +123,8 @@ export function ChatScreen() {
             isOpen={translateOpen}
             onClose={() => setTranslateOpen(false)}
             text={translateText}
-            fromLanguage={targetLanguage}
+            fromLanguage={translateFrom}
+            toLanguage={translateTo}
             mode={translateMode}
           />
         )}

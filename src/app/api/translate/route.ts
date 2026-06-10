@@ -5,8 +5,6 @@ import type { TranslateRequest } from '@/types'
 
 export async function POST(req: NextRequest) {
   const key = process.env.ANTHROPIC_API_KEY
-  console.log('[translate] API key 확인:', key ? `존재함 (${key.slice(0, 10)}...)` : '없음')
-
   if (!key) {
     return new Response(JSON.stringify({ error: 'ANTHROPIC_API_KEY not configured' }), {
       status: 500,
@@ -16,8 +14,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body: TranslateRequest = await req.json()
-    const { text, fromLanguage } = body
-    console.log('[translate] 요청:', { text, fromLanguage, model: CHAT_MODEL })
+    const { text, fromLanguage, toLanguage } = body
 
     if (!text.trim()) {
       return new Response(JSON.stringify({ translated: '' }), {
@@ -26,6 +23,7 @@ export async function POST(req: NextRequest) {
     }
 
     const fromLang = LANGUAGES[fromLanguage].name
+    const toLang = LANGUAGES[toLanguage].name
 
     const message = await anthropic.messages.create({
       model: CHAT_MODEL,
@@ -33,7 +31,7 @@ export async function POST(req: NextRequest) {
       messages: [
         {
           role: 'user',
-          content: `Translate the following ${fromLang} text to English. Return ONLY the translation with no explanations, alternatives, or extra text.\n\nText: "${text}"`,
+          content: `Translate the following ${fromLang} text to ${toLang}. Return ONLY the translation with no explanations or extra text.\n\nText: "${text}"`,
         },
       ],
     })

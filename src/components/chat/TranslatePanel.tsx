@@ -12,17 +12,18 @@ interface Props {
   onClose: () => void
   text: string
   fromLanguage: Language
+  toLanguage: Language
   mode: 'ai' | 'user'
 }
 
-export function TranslatePanel({ isOpen, onClose, text, fromLanguage, mode }: Props) {
+export function TranslatePanel({ isOpen, onClose, text, fromLanguage, toLanguage, mode }: Props) {
   const { partner } = useConversation()
   const { translated, isLoading, error, translate, reset } = useTranslate()
   const { speak } = useTTSContext()
 
   useEffect(() => {
     if (isOpen && text) {
-      translate(text, fromLanguage)
+      translate(text, fromLanguage, toLanguage)
     }
     if (!isOpen) reset()
   }, [isOpen, text]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -51,15 +52,17 @@ export function TranslatePanel({ isOpen, onClose, text, fromLanguage, mode }: Pr
           )}
           {error && <p className="text-red-400 text-sm">{error}</p>}
           {translated && (
-            <p className="text-white text-sm leading-relaxed">{translated}</p>
+            <>
+              <p className="text-white text-sm leading-relaxed">{translated}</p>
+              <button
+                onClick={() => speak(translated, toLanguage, partner?.gender || 'female', 'translate')}
+                className="mt-2 flex items-center gap-2 text-sm text-teal-400 hover:text-teal-300 transition-colors"
+              >
+                🔊 <span>번역 듣기</span>
+              </button>
+            </>
           )}
         </div>
-        <button
-          onClick={() => speak(text, fromLanguage, partner?.gender || 'female', 'translate')}
-          className="flex items-center gap-2 text-sm text-teal-400 hover:text-teal-300 transition-colors"
-        >
-          🔊 <span>원문 듣기</span>
-        </button>
       </div>
     </div>
   )
