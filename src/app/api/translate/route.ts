@@ -4,7 +4,10 @@ import { LANGUAGES } from '@/lib/languages'
 import type { TranslateRequest } from '@/types'
 
 export async function POST(req: NextRequest) {
-  if (!process.env.ANTHROPIC_API_KEY) {
+  const key = process.env.ANTHROPIC_API_KEY
+  console.log('[translate] API key 확인:', key ? `존재함 (${key.slice(0, 10)}...)` : '없음')
+
+  if (!key) {
     return new Response(JSON.stringify({ error: 'ANTHROPIC_API_KEY not configured' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
@@ -14,6 +17,7 @@ export async function POST(req: NextRequest) {
   try {
     const body: TranslateRequest = await req.json()
     const { text, fromLanguage } = body
+    console.log('[translate] 요청:', { text, fromLanguage, model: CHAT_MODEL })
 
     if (!text.trim()) {
       return new Response(JSON.stringify({ translated: '' }), {
@@ -41,9 +45,9 @@ export async function POST(req: NextRequest) {
       headers: { 'Content-Type': 'application/json' },
     })
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
-    console.error('[/api/translate] error:', message)
-    return new Response(JSON.stringify({ error: message }), {
+    const msg = err instanceof Error ? err.message : String(err)
+    console.error('[translate] 오류:', msg)
+    return new Response(JSON.stringify({ error: msg }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
     })
