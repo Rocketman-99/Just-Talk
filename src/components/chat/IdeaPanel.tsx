@@ -12,9 +12,10 @@ interface Props {
   onClose: () => void
   partner: PartnerConfig
   targetLanguage: Language
+  uiLanguage: Language
 }
 
-export function IdeaPanel({ isOpen, onClose, partner, targetLanguage }: Props) {
+export function IdeaPanel({ isOpen, onClose, partner, targetLanguage, uiLanguage }: Props) {
   const { messages } = useConversation()
   const { idea, isLoading, error, fetchIdea, reset } = useIdea()
   const { speak } = useTTSContext()
@@ -25,7 +26,7 @@ export function IdeaPanel({ isOpen, onClose, partner, targetLanguage }: Props) {
   useEffect(() => {
     if (isOpen && lastAIMessage) {
       const history = messages.slice(-6).map((m) => ({ role: m.role, content: m.content }))
-      fetchIdea(history, partner, targetLanguage, lastAIMessage)
+      fetchIdea(history, partner, targetLanguage, lastAIMessage, uiLanguage)
     }
     if (!isOpen) reset()
   }, [isOpen]) // eslint-disable-line react-hooks/exhaustive-deps

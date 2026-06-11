@@ -14,11 +14,13 @@ interface ConversationState {
   messages: Message[]
   partner: PartnerConfig | null
   targetLanguage: Language
+  uiLanguage: Language
 }
 
 type Action =
   | { type: 'SET_PARTNER'; partner: PartnerConfig }
   | { type: 'SET_LANGUAGE'; language: Language }
+  | { type: 'SET_UI_LANGUAGE'; language: Language }
   | { type: 'ADD_MESSAGE'; message: Message }
   | { type: 'APPEND_LAST_MESSAGE'; delta: string }
   | { type: 'CLEAR_MESSAGES' }
@@ -27,6 +29,7 @@ type Action =
 interface ConversationContextValue extends ConversationState {
   setPartner: (config: PartnerConfig, language: Language) => void
   setTargetLanguage: (lang: Language) => void
+  setUiLanguage: (lang: Language) => void
   addMessage: (msg: Omit<Message, 'id' | 'timestamp'>) => void
   appendLastMessage: (delta: string) => void
   clearMessages: () => void
@@ -40,6 +43,8 @@ function reducer(state: ConversationState, action: Action): ConversationState {
       return { ...state, partner: action.partner }
     case 'SET_LANGUAGE':
       return { ...state, targetLanguage: action.language }
+    case 'SET_UI_LANGUAGE':
+      return { ...state, uiLanguage: action.language }
     case 'ADD_MESSAGE':
       return { ...state, messages: [...state.messages, action.message] }
     case 'APPEND_LAST_MESSAGE':
@@ -64,20 +69,23 @@ const initialState: ConversationState = {
   messages: [],
   partner: null,
   targetLanguage: 'en',
+  uiLanguage: 'ko',
 }
 
 export function ConversationProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState)
 
-  // Load partner config from sessionStorage on mount
   useEffect(() => {
     try {
-      const saved = sessionStorage.getItem('just-talk-partner')
-      const savedLang = sessionStorage.getItem('just-talk-language')
-      if (saved) {
-        const partner = JSON.parse(saved) as PartnerConfig
-        const language = (savedLang as Language) || 'en'
-        dispatch({ type: 'LOAD_FROM_STORAGE', state: { partner, targetLanguage: language } })
+      const savedPartner = localStorage.getItem('just-talk-partner')
+      const savedLang = localStorage.getItem('just-talk-language')
+      const savedUiLang = localStorage.getItem('just-talk-ui-language')
+      const partial: Partial<ConversationState> = {}
+      if (savedPartner) partial.partner = JSON.parse(savedPartner) as PartnerConfig
+      if (savedLang) partial.targetLanguage = savedLang as Language
+      if (savedUiLang) partial.uiLanguage = savedUiLang as Language
+      if (Object.keys(partial).length > 0) {
+        dispatch({ type: 'LOAD_FROM_STORAGE', state: partial })
       }
     } catch {
       // ignore
@@ -89,8 +97,8 @@ export function ConversationProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'SET_LANGUAGE', language })
     dispatch({ type: 'CLEAR_MESSAGES' })
     try {
-      sessionStorage.setItem('just-talk-partner', JSON.stringify(config))
-      sessionStorage.setItem('just-talk-language', language)
+      localStorage.setItem('just-talk-partner', JSON.stringify(config))
+      localStorage.setItem('just-talk-language', language)
     } catch {
       // ignore
     }
@@ -99,7 +107,16 @@ export function ConversationProvider({ children }: { children: ReactNode }) {
   const setTargetLanguage = useCallback((lang: Language) => {
     dispatch({ type: 'SET_LANGUAGE', language: lang })
     try {
-      sessionStorage.setItem('just-talk-language', lang)
+      localStorage.setItem('just-talk-language', lang)
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  const setUiLanguage = useCallback((lang: Language) => {
+    dispatch({ type: 'SET_UI_LANGUAGE', language: lang })
+    try {
+      localStorage.setItem('just-talk-ui-language', lang)
     } catch {
       // ignore
     }
@@ -128,6 +145,7 @@ export function ConversationProvider({ children }: { children: ReactNode }) {
         ...state,
         setPartner,
         setTargetLanguage,
+        setUiLanguage,
         addMessage,
         appendLastMessage,
         clearMessages,

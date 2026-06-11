@@ -12,6 +12,12 @@ export interface PartnerConfig {
   situation: string
 }
 
+export interface SavedPartner {
+  name: string
+  country: string
+  gender: Gender
+}
+
 export interface Message {
   id: string
   role: 'user' | 'assistant'
@@ -46,4 +52,5 @@ export interface IdeaRequest {
   partner: PartnerConfig
   targetLanguage: Language
   lastAIMessage: string
+  uiLanguage: Language
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useConversation } from '@/context/ConversationContext'
+import { usePartners } from '@/hooks/usePartners'
 import { COUNTRIES } from '@/lib/countries'
 import { LANGUAGES, LANGUAGE_ORDER } from '@/lib/languages'
 import type { PartnerConfig, Gender, Level, Language } from '@/types'
@@ -15,7 +16,8 @@ const LEVEL_INFO: Record<Level, { label: string; desc: string; emoji: string }> 
 
 export function SetupScreen() {
   const router = useRouter()
-  const { setPartner } = useConversation()
+  const { setPartner, uiLanguage, setUiLanguage } = useConversation()
+  const { partners, savePartner, deletePartner } = usePartners()
 
   const [targetLanguage, setTargetLanguage] = useState<Language>('en')
   const [country, setCountry] = useState('')
@@ -33,22 +35,63 @@ export function SetupScreen() {
   const handleSubmit = () => {
     if (!name.trim() || !country.trim()) return
     const config: PartnerConfig = { country, name: name.trim(), gender, level, situation }
+    savePartner({ name: config.name, country: config.country, gender: config.gender })
     setPartner(config, targetLanguage)
     router.push('/chat')
+  }
+
+  const loadPartner = (p: { name: string; country: string; gender: Gender }) => {
+    setName(p.name)
+    setCountry(p.country)
+    setGender(p.gender)
+    setCountryQuery('')
   }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Header */}
-        <div className="text-center mb-8">
+        <div className="text-center mb-6">
           <h1 className="text-4xl font-bold text-white mb-2">Just Talk 💬</h1>
           <p className="text-white/60 text-sm">AI 원어민과 실전 외국어 회화 연습</p>
         </div>
 
+        {/* 저장된 파트너 목록 */}
+        {partners.length > 0 && (
+          <div className="mb-4">
+            <p className="text-white/50 text-xs mb-2 px-1">저장된 대화 상대</p>
+            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+              {partners.map((p) => (
+                <div
+                  key={`${p.name}-${p.country}`}
+                  className="flex-shrink-0 relative group"
+                >
+                  <button
+                    onClick={() => loadPartner(p)}
+                    className="flex flex-col items-center gap-1 bg-white/10 hover:bg-white/20 border border-white/10 rounded-2xl px-4 py-3 transition-all min-w-[80px]"
+                  >
+                    <span className="text-2xl">{p.gender === 'male' ? '👨' : '👩'}</span>
+                    <span className="text-white text-xs font-medium">{p.name}</span>
+                    <span className="text-white/40 text-xs">{p.country.split(' ')[0]}</span>
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      deletePartner(p.name, p.country)
+                    }}
+                    className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-slate-700 border border-white/20 rounded-full text-white/50 hover:text-white hover:bg-red-500 text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="bg-white/5 border border-white/10 rounded-3xl p-6 space-y-5 backdrop-blur">
 
-          {/* Language to practice */}
+          {/* 연습할 언어 */}
           <div>
             <label className="block text-white/80 text-sm font-medium mb-2">
               🌍 연습할 언어
@@ -71,7 +114,30 @@ export function SetupScreen() {
             </div>
           </div>
 
-          {/* Partner name */}
+          {/* 나의 언어 (설명 받을 언어) */}
+          <div>
+            <label className="block text-white/80 text-sm font-medium mb-2">
+              🗣️ 나의 언어 <span className="text-white/40 font-normal text-xs">(번역·설명 표시 언어)</span>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {LANGUAGE_ORDER.map((lang) => (
+                <button
+                  key={lang}
+                  onClick={() => setUiLanguage(lang)}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all
+                    ${uiLanguage === lang
+                      ? 'bg-purple-500 text-white shadow-lg shadow-purple-500/30'
+                      : 'bg-white/10 text-white/70 hover:bg-white/20'
+                    }`}
+                >
+                  <span>{LANGUAGES[lang].flag}</span>
+                  <span>{LANGUAGES[lang].nativeName}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 대화 상대 이름 */}
           <div>
             <label className="block text-white/80 text-sm font-medium mb-2">
               👤 대화 상대 이름
@@ -85,7 +151,7 @@ export function SetupScreen() {
             />
           </div>
 
-          {/* Country */}
+          {/* 국가 */}
           <div className="relative">
             <label className="block text-white/80 text-sm font-medium mb-2">
               🗺️ 대화 상대 국가
@@ -124,7 +190,7 @@ export function SetupScreen() {
             )}
           </div>
 
-          {/* Gender */}
+          {/* 성별 */}
           <div>
             <label className="block text-white/80 text-sm font-medium mb-2">
               🎭 성별 (목소리 연동)
@@ -146,7 +212,7 @@ export function SetupScreen() {
             </div>
           </div>
 
-          {/* Level */}
+          {/* 수준 */}
           <div>
             <label className="block text-white/80 text-sm font-medium mb-2">
               📊 수준
@@ -173,7 +239,7 @@ export function SetupScreen() {
             </div>
           </div>
 
-          {/* Situation */}
+          {/* 상황 설정 */}
           <div>
             <label className="block text-white/80 text-sm font-medium mb-2">
               📝 상황 설정 <span className="text-white/40 font-normal">(선택 사항)</span>
@@ -187,7 +253,7 @@ export function SetupScreen() {
             />
           </div>
 
-          {/* Submit */}
+          {/* 시작 버튼 */}
           <button
             onClick={handleSubmit}
             disabled={!name.trim() || !country.trim()}

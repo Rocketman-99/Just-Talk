@@ -13,7 +13,8 @@ export function useIdea() {
       conversationHistory: { role: 'user' | 'assistant'; content: string }[],
       partner: PartnerConfig,
       targetLanguage: Language,
-      lastAIMessage: string
+      lastAIMessage: string,
+      uiLanguage: Language
     ) => {
       setIsLoading(true)
       setIdea(null)
@@ -28,6 +29,7 @@ export function useIdea() {
             partner,
             targetLanguage,
             lastAIMessage,
+            uiLanguage,
           }),
         })
         const data = await res.json()
